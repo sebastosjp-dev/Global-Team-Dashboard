@@ -35,12 +35,13 @@ import {
     getPartnerROIHTML, getPipelineCoverageHTML,
     getPipelineChangeLogHTML, getCurrentPipelineListHTML,
     getCollectionChangeLogHTML,
-    getProjectHTML, getDealLostHTML,
+    getProjectHTML, getDealLostHTML, openDealLostPopup,
     getQuarterlyForecastHTML, getCsmTasksByClientHTML,
     getCsmViewHTML, getTaskDashboardHTML,
     getMaterialsHTML
 } from './ui.js';
 import { loadKPIQuarterlyTargets, renderKPISheetDashboard } from './kpi.js';
+import { renderProjectStatus } from './projectStatus.js';
 
 /* ═══════════════════════════════════════════════════════════════
    Metrics Router
@@ -61,7 +62,7 @@ export function renderTabMetrics(data, tabName, filterCountry, workbookData, sea
     const isGlobalTab = tabName && tabName.includes('Global(Contract Date)');
     const isMaterialsTab = String(tabName).trim().toUpperCase() === 'MATERIALS';
     const isCountryTab = tabName && filterCountry === null &&
-        !['ORDER SHEET', 'PIPELINE', 'PARTNER', 'POC', 'EVENT', 'END USER (CSM)', 'COLLECTION', 'PROJECT', 'DEAL LOST', 'TASK', 'KPI'].includes(tabName) &&
+        !['ORDER SHEET', 'PIPELINE', 'PARTNER', 'POC', 'EVENT', 'END USER (CSM)', 'COLLECTION', 'PROJECT', 'PROJECTS', 'DEAL LOST', 'TASK', 'KPI'].includes(tabName) &&
         !isGlobalTab && !isMaterialsTab;
 
     if (tabName === 'ORDER SHEET' || isGlobalTab) {
@@ -115,6 +116,15 @@ export function renderTabMetrics(data, tabName, filterCountry, workbookData, sea
 
     if (tabName === 'PROJECT' && workbookData['PROJECT']) {
         _renderProject(workbookData['PROJECT'], filterCountry, metricsGrid, searchInput, workbookData);
+        hasMetrics = true;
+    }
+
+    if (tabName === 'PROJECTS' && workbookData['PROJECTS']) {
+        const container = document.createElement('div');
+        container.style.gridColumn = '1 / -1';
+        container.style.minWidth = '0';
+        metricsGrid.appendChild(container);
+        renderProjectStatus(container, workbookData);
         hasMetrics = true;
     }
 
@@ -641,6 +651,8 @@ function _renderDealLost(data, metricsGrid) {
             window.dealLostFilters.country = e.target.value;
             window.renderDealLostUI();
         });
+        el.querySelectorAll('[data-deallost-tile]').forEach(tile => tile.addEventListener('click', () =>
+            openDealLostPopup(tile.dataset.deallostTile, stats, window.dealLostFilters.country)));
         setTimeout(() => initDealLostCharts(stats), 50);
     };
 
@@ -1322,7 +1334,7 @@ function _renderCollectionChangeLog(stats, filterCountry, container) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   TCV vs ARR
+   KTCV vs ARR
    ═══════════════════════════════════════════════════════════════ */
 
 /**

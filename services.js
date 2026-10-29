@@ -87,6 +87,7 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
     const qDeals = { Q1: [], Q2: [], Q3: [], Q4: [] };
     const lastYearQSums = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
     const tcvByCountry = {};
+    const localTcvByCountry = {}; // Local TCV per country — currencies differ, so never summed across countries
     const tcvByCountryYear = {};
     /**
      * Revenue Type breakdown — keyed by normalized type.
@@ -117,6 +118,7 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
 
         const countryName = countryKey ? (normalizeCountry(row[countryKey]) || 'Other') : 'Other';
         tcvByCountry[countryName] = (tcvByCountry[countryName] || 0) + kTcv;
+        localTcvByCountry[countryName] = (localTcvByCountry[countryName] || 0) + lTcv;
 
         const rType = _normalizeRevenueType(revenueTypeKey ? row[revenueTypeKey] : null);
         if (!revenueTypeBreakdown[rType]) {
@@ -176,7 +178,7 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
     return {
         sumLocalTcv, sumKorTcv, sumArr, sumMrr, dealCount,
         yearlyTcv, yearlyArr, yearlyMrr,
-        qSums, qDeals, lastYearQSums, tcvByCountry, tcvByCountryYear,
+        qSums, qDeals, lastYearQSums, tcvByCountry, localTcvByCountry, tcvByCountryYear,
         revenueTypeBreakdown, hasRevenueType: !!revenueTypeKey
     };
 }
@@ -195,7 +197,8 @@ export function getRevenueTypeQuarterlyMix(orderRows, filterCountry = null) {
     const result = {
         year: currentYear, hasRevenueType: false,
         types: {}, qTotals: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
-        annualTotal: 0, dealTotal: 0
+        annualTotal: 0, dealTotal: 0,
+        entries: []   // one per contract, for drill-down popups
     };
     const rows = Array.isArray(orderRows) ? orderRows : [];
     if (!rows.length) return result;
@@ -204,6 +207,8 @@ export function getRevenueTypeQuarterlyMix(orderRows, filterCountry = null) {
     const tcvKey = findKorTcvKey(keys);
     const startKey = findContractStartKey(keys);
     const revKey = findRevenueTypeKey(keys);
+    const nameKey = findDealNameKey(keys);
+    const countryKey = findCountryKey(keys);
     result.hasRevenueType = !!revKey;
 
     rows.filter(r => isCountryMatch(r, filterCountry)).forEach(row => {
@@ -221,7 +226,13 @@ export function getRevenueTypeQuarterlyMix(orderRows, filterCountry = null) {
         result.qTotals[qId] += tcv;
         result.annualTotal += tcv;
         result.dealTotal += 1;
+        result.entries.push({
+            account: nameKey ? String(row[nameKey] || '').trim() || '(No name)' : '(No name)',
+            country: countryKey ? normalizeCountry(row[countryKey]) || '' : '',
+            startDate: d, quarter: qId, type: rType, tcv
+        });
     });
+    result.entries.sort((a, b) => b.tcv - a.tcv);
 
     return result;
 }
@@ -556,10 +567,16 @@ export function getQuarterlyForecastStats(workbookData, filterCountry) {
         });
     });
 
-    /* ── Sort each list (largest first) and trim deals to N for display ── */
+    /* ── Sort each list and trim deals to N for display ──
+       Forecast: closest-to-close stage first (Negotiation → Quotation → PoC → Discovery), then largest KTCV. */
+    const FORECAST_STAGE_RANK = { negotiation: 0, quotation: 1, poc: 2, discovery: 3 };
+    const stageRank = s => {
+        const r = FORECAST_STAGE_RANK[String(s || '').trim().toLowerCase()];
+        return r === undefined ? 99 : r;
+    };
     ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
         quarters[q].booked.deals.sort((a, b) => (b.arr || b.tcv) - (a.arr || a.tcv));
-        quarters[q].forecast.deals.sort((a, b) => b.tcv - a.tcv);
+        quarters[q].forecast.deals.sort((a, b) => (stageRank(a.stage) - stageRank(b.stage)) || (b.tcv - a.tcv));
         quarters[q].renewal.deals.sort((a, b) => b.currentArr - a.currentArr);
     });
 

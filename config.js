@@ -2,8 +2,15 @@
  * config.js — Global configuration constants
  */
 
+// Google Sign-In: only accounts in ALLOWED_DOMAIN may enter.
+// Client ID comes from Google Cloud Console → APIs & Services → Credentials
+// (OAuth client ID, type "Web application"). Authorized JavaScript origins must
+// include every URL the dashboard is served from (GitHub Pages + localhost).
 export const AUTH = {
-    PASSWORD_ENCODED: 'MDEyNA==',  // btoa('0124')
+    GOOGLE_CLIENT_ID: '7266197012-iog9olr657n7p8b9v30vo285lnlprebg.apps.googleusercontent.com',
+    ALLOWED_DOMAIN: 'whatap.io',
+    // Login log web app (/exec URL from apps-script/login-log.gs). Empty = feature off.
+    LOGIN_LOG_URL: '',
 };
 
 // Google Sheets spreadsheet IDs
@@ -21,6 +28,7 @@ export const APPROVED_SHEETS = [
     'COLLECTION',
     'PIPELINE',
     'POC',
+    'PROJECTS',
     'PARTNER',
     'EVENT',
     'END USER (CSM)',

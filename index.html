@@ -22,26 +22,18 @@
         <div class="login-box">
             <img src="whatap-logo.png" alt="WhaTap Logo" class="login-logo">
             <h2 class="login-title">Global Business Dashboard</h2>
-            <p class="login-subtitle">Enter password to continue</p>
-            <div class="login-input-wrap">
-                <i class="fa-solid fa-lock"></i>
-                <input type="password" id="password-input" placeholder="Password" autocomplete="current-password">
-            </div>
-            <button id="login-btn">Login</button>
-            <p id="login-error">Incorrect password. Please try again.</p>
+            <p class="login-subtitle">Sign in with your WhaTap Google account</p>
+            <div id="google-signin-btn"></div>
+            <p id="login-error"></p>
         </div>
     </div>
 
     <div id="drop-zone" class="active">
         <div class="drop-content" style="border: none; background: transparent; box-shadow: none; padding: 0; animation: none; pointer-events: none;">
-            <div class="globe-loader">
-                <div class="globe">
-                    <div class="globe-sphere"></div>
-                    <div class="globe-meridian"></div>
-                    <div class="globe-meridian globe-meridian-2"></div>
-                    <div class="globe-equator"></div>
-                </div>
-                <div class="globe-orbit"></div>
+            <div class="wt-loader" role="status" aria-label="Loading dashboard">
+                <div class="wt-loader-logo"></div>
+                <div class="wt-loader-track"><div class="wt-loader-bar"></div></div>
+                <div class="wt-loader-text">Loading dashboard data</div>
             </div>
         </div>
     </div>
@@ -56,6 +48,7 @@
                     <span class="last-updated-label">Last Updated:</span>
                     <span id="last-updated-date" class="last-updated-value">--.--.----</span>
                 </div>
+                <div id="recent-visitors" class="last-updated-container hidden"></div>
             </div>
             <nav id="sidebar-nav">
                 <!-- Dynamically populated from tabs -->
@@ -117,6 +110,7 @@
     </div>
 
     <!-- Libraries -->
+    <script src="https://accounts.google.com/gsi/client" async></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
