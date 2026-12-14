@@ -1,7 +1,7 @@
 /**
  * charts.js — Chart registry and all chart initialization functions
  */
-import { formatCurrency } from './utils.js';
+import { formatCurrency, getReportYear } from './utils.js';
 import { computeQuarterlyRollover } from './ui.js';
 
 /** Chart instance registry — ensures proper cleanup on re-render */
@@ -143,7 +143,7 @@ export function initOrderSheetCharts(stats) {
     chartRegistry.destroyTag('order');
     const barCtx = document.getElementById('quarterly-tcv-bar');
     if (barCtx) {
-        const currentYear = new Date().getFullYear();
+        const currentYear = getReportYear();
         const lastYear = currentYear - 1;
         const ly = stats.lastYearQSums || { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
 
@@ -869,7 +869,7 @@ export function initOrderSheetCharts(stats) {
         };
         const FALLBACK = ['#6366f1','#10b981','#f59e0b','#ef4444','#3b82f6','#8b5cf6','#ec4899','#14b8a6'];
 
-        const thisYear = new Date().getFullYear();
+        const thisYear = getReportYear();
         const lastYear = thisYear - 1;
 
         // Sort countries by this year's TCV descending
@@ -2014,7 +2014,7 @@ export function initDealLostCharts(stats) {
     /* Monthly trend — bar (count) + line (USD) */
     const ctxMonthly = document.getElementById('deallost-monthly-chart');
     if (ctxMonthly) {
-        const currentYear = new Date().getFullYear();
+        const currentYear = getReportYear();
         const dealsByMonth = Array.from({ length: 12 }, () => []);
         (stats.entries || []).forEach(e => {
             if (e.lostDate && e.lostDate.getFullYear() === currentYear) {

@@ -1,4 +1,4 @@
-import { parseExcelDate, parseCurrency, formatCurrency } from './utils.js';
+import { parseExcelDate, parseCurrency, formatCurrency, getReportYear } from './utils.js';
 
 /**
  * training.js — Logic for the Staff Training & Development dashboard.
@@ -395,7 +395,7 @@ export function selectTrainingView(setCurrentTab, workbookData) {
     }
 
     const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    const trainingYear = new Date().getFullYear();
+    const trainingYear = getReportYear();
     const stats = calculateTrainingStats(trainingData, staffNames, trainingYear, trainingKeys);
 
     // All-time total across all years

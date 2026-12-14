@@ -4,7 +4,7 @@
  * @module views
  */
 import { CONFIG } from './config.js';
-import { parseCurrency, formatCurrency, isCountryMatch, findKey, parseQuarterTag } from './utils.js';
+import { parseCurrency, formatCurrency, isCountryMatch, findKey, parseQuarterTag, getReportYear } from './utils.js';
 import {
     chartRegistry, initOrderSheetCharts, initPipelineCharts,
     initPartnerCharts, initPartnerPerformanceCharts,
@@ -241,7 +241,7 @@ async function _renderPipeline(workbookData, filterCountry, tabName, metricsGrid
     metricsGrid.appendChild(container);
 
     let kpiTargets = null;
-    try { kpiTargets = await loadKPIQuarterlyTargets(new Date().getFullYear()); }
+    try { kpiTargets = await loadKPIQuarterlyTargets(getReportYear()); }
     catch (e) { console.warn('[Pipeline] loadKPIQuarterlyTargets failed:', e); }
 
     container.innerHTML = getPipelineHTML(stats, filterCountry, tabName, kpiTargets);

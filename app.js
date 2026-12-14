@@ -2,7 +2,7 @@
  * app.js — Main entry point. Orchestrates data loading, sidebar, tab routing, and rendering.
  * Delegates to: kpi.js, sidebar.js, views.js, services.js, charts.js, ui.js
  */
-import { isCountryMatch } from './utils.js';
+import { isCountryMatch, getReportYear, setReportYear, getReportYearOptions, getCalendarYear } from './utils.js';
 import { buildSidebar } from './sidebar.js';
 import { selectTrainingView } from './training.js';
 import { renderTabMetrics } from './views.js';
@@ -118,9 +118,9 @@ function processWorkbook(workbook) {
     dashboardContainer.classList.add('active');
 
     buildSidebar(workbook.SheetNames, {
-        onSelectTab: selectTab,
-        onSelectTraining: () => selectTrainingView(setCurrentTab, workbookData),
-        onSelectTcvArr: () => {
+        onSelectTab: rememberView(selectTab),
+        onSelectTraining: rememberView(() => selectTrainingView(setCurrentTab, workbookData)),
+        onSelectTcvArr: rememberView(() => {
             currentTab = 'TCV_ARR';
             currentTabTitle.innerText = 'TCV vs ARR';
             document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -129,9 +129,11 @@ function processWorkbook(workbook) {
             emptyState.classList.add('hidden');
             dataTable.classList.add('hidden');
             renderTabMetrics([], 'TCV_ARR', null, workbookData, searchInput);
-        },
-        onSelectWeeklyReport: () => selectWeeklyReportView(setCurrentTab, workbookData)
+        }),
+        onSelectWeeklyReport: rememberView(() => selectWeeklyReportView(setCurrentTab, workbookData))
     });
+
+    initReportYearSelect();
 
     checkWeeklyReportBadge();
 
@@ -141,6 +143,61 @@ function processWorkbook(workbook) {
         const firstTab = workbook.SheetNames.includes('ORDER SHEET') ? 'ORDER SHEET' : workbook.SheetNames[0];
         selectTab(firstTab);
     }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Report Year (sidebar selector)
+   ═══════════════════════════════════════════════════════════════ */
+
+/** Re-runs whatever the user last opened from the sidebar. */
+let rerenderLastView = null;
+
+/** Wrap a sidebar callback so the view can be re-rendered after a year change. */
+function rememberView(fn) {
+    return (...args) => {
+        rerenderLastView = () => fn(...args);
+        return fn(...args);
+    };
+}
+
+/** Re-render the current view for the newly selected report year. */
+function rerenderForReportYear() {
+    if (currentTab && workbookData[currentTab]) {
+        const activeSubSpan = document.querySelector('.nav-sublist .sub-item.active span');
+        const country = activeSubSpan ? activeSubSpan.innerText : null;
+        renderTableData(searchInput.value || '', country === 'All' ? null : country);
+    } else if (rerenderLastView) {
+        rerenderLastView();
+    }
+}
+
+function syncReportYearSelect() {
+    const sel = document.getElementById('report-year-select');
+    if (!sel) return;
+    const year = getReportYear();
+    const cal = getCalendarYear();
+    const years = [...new Set([...getReportYearOptions(), year])].sort((a, b) => a - b);
+    sel.innerHTML = years.map(y =>
+        `<option value="${y}" ${y === year ? 'selected' : ''}>${y}${y === cal ? ' (this year)' : y === cal + 1 ? ' (next year)' : ''}</option>`
+    ).join('');
+    sel.classList.toggle('is-other-year', year !== cal);
+    const base = document.getElementById('report-year-base');
+    if (base) base.textContent = `Compared with ${year - 1}`;
+}
+
+function initReportYearSelect() {
+    const sel = document.getElementById('report-year-select');
+    if (!sel) return;
+    syncReportYearSelect();
+    if (sel.dataset.bound) return;
+    sel.dataset.bound = '1';
+    sel.addEventListener('change', () => {
+        setReportYear(sel.value);
+        syncReportYearSelect();
+        rerenderForReportYear();
+    });
+    // The KPI view has its own year picker: keep the sidebar in step with it.
+    window.addEventListener('report-year-change', syncReportYearSelect);
 }
 
 /* ═══════════════════════════════════════════════════════════════

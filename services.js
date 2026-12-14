@@ -4,7 +4,7 @@
  * @module services
  */
 import { CONFIG } from './config.js';
-import { parseCurrency, formatCurrency, normalizeCountry, isCountryMatch, sortCountriesByCount, parseQuarterTag, matchQuarterForYear } from './utils.js';
+import { parseCurrency, formatCurrency, normalizeCountry, isCountryMatch, sortCountriesByCount, parseQuarterTag, matchQuarterForYear, getReportYear, getReportYearState } from './utils.js';
 import {
     findCountryKey, findKorTcvKey, findArrKey, findMrrKey,
     findContractStartKey, findContractEndKey, findStatusKey,
@@ -95,7 +95,7 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
      * `currentYearTcv` = KOR TCV of contracts whose Contract Start falls in the current year.
      */
     const revenueTypeBreakdown = {};
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
 
     /**
      * Collect per-contract start years and ARR/MRR values first,
@@ -105,6 +105,9 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
     const contractEntries = [];
 
     orderData.filter(r => isCountryMatch(r, filterCountry)).forEach(row => {
+        // Totals are "as of" the report year: skip contracts starting later.
+        const startD = parseExcelDateSafe(row[startDateKey]);
+        if (startD && startD.getFullYear() > currentYear) return;
         const lTcv = parseCurrency(row['Local TCV'] || row['Local TCV Amount']);
         const kTcv = korTcvKey ? parseCurrency(row[korTcvKey]) : 0;
         const arrVal = arrKey ? parseCurrency(row[arrKey]) : 0;
@@ -192,8 +195,8 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
  * @param {string|null} [filterCountry]
  * @returns {{year:number, hasRevenueType:boolean, types:Object, qTotals:Object, annualTotal:number, dealTotal:number}}
  */
-export function getRevenueTypeQuarterlyMix(orderRows, filterCountry = null) {
-    const currentYear = new Date().getFullYear();
+export function getRevenueTypeQuarterlyMix(orderRows, filterCountry = null, year = getReportYear()) {
+    const currentYear = year;
     const result = {
         year: currentYear, hasRevenueType: false,
         types: {}, qTotals: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
@@ -285,7 +288,7 @@ export function getPipelineStats(pData, orderData = []) {
 
     // --- TCV FROM ORDER SHEET ---
     const orderTcvByQuarterCountry = { Q1: {}, Q2: {}, Q3: {}, Q4: {} };
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
 
     if (orderData.length > 0) {
         const oKeys = Object.keys(orderData[0]);
@@ -461,9 +464,10 @@ export function getPipelineStats(pData, orderData = []) {
 export function getQuarterlyForecastStats(workbookData, filterCountry) {
     const countryLabel = filterCountry || 'Global (All Countries)';
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const currentQuarter = `Q${Math.floor(today.getMonth() / 3) + 1}`;
+    const yearState = getReportYearState(currentYear);
+    const currentQuarter = yearState === 'current' ? `Q${Math.floor(today.getMonth() / 3) + 1}` : '';
 
     const mkTypeBuckets = () => ({
         New:         { tcv: 0, arr: 0, deals: 0 },
@@ -588,7 +592,7 @@ export function getQuarterlyForecastStats(workbookData, filterCountry) {
         weightedArr: acc.weightedArr + quarters[q].forecast.wArr
     }), { bookedArr: 0, bookedTcv: 0, renewalArr: 0, weightedArr: 0 });
 
-    return { country: countryLabel, currentYear, currentQuarter, quarters, kpiTotals, hasRevenueType };
+    return { country: countryLabel, currentYear, currentQuarter, yearState, quarters, kpiTotals, hasRevenueType };
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -642,7 +646,7 @@ export function getPartnerStats(data, filterCountry, workbookData, partnerYearFi
     const pocDataForPartner = workbookData['POC'] || [];
     const currentPartnerNames = new Set(data.map(p => normalizePartnerName(p[pNameKey]).toLowerCase()));
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     const yearFilter = partnerYearFilter || 'all';
     const targetYear = yearFilter === 'current' ? currentYear
         : yearFilter === 'previous' ? (currentYear - 1)
@@ -1196,8 +1200,9 @@ export function getPipelineCoverageStats(pData, orderData) {
     if (!pData || pData.length === 0) return null;
 
     const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentQ = Math.floor(now.getMonth() / 3) + 1;
+    const currentYear = getReportYear();
+    const _ys = getReportYearState(currentYear);
+    const currentQ = _ys === 'past' ? 5 : _ys === 'future' ? 0 : Math.floor(now.getMonth() / 3) + 1;
 
     const bookedByQ    = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
     const lastYearByQ  = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
@@ -1327,7 +1332,7 @@ export function getPocStats(data, filters, workbookData) {
         const peKey = findKey(allKeys, k => k.toLowerCase().replace(/\s/g, '') === 'pocend');
         const notesStr = String(r[pnKey] || '').trim().toLowerCase();
         const pEndDate = parseExcelDateSafe(r[peKey]);
-        const analysisYear = new Date().getFullYear();
+        const analysisYear = getReportYear();
         const now = new Date();
         const twoMonthsAgo = new Date(now);
         twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
@@ -1406,7 +1411,7 @@ export function getPocStats(data, filters, workbookData) {
 
         if (startVal) {
             const d = parseExcelDateSafe(startVal);
-            const pocAnalysisYear = new Date().getFullYear();
+            const pocAnalysisYear = getReportYear();
             if (d && d.getFullYear() === pocAnalysisYear) {
                 const m = d.getMonth();
                 s.influxData[m].count++;
@@ -1485,7 +1490,7 @@ export function getProjectStats(data, filters = {}, pocSheetData = [], orderShee
         ? { country: filters || 'All', poc: 'All', endUser: 'All' }
         : { country: filters.country || 'All', poc: filters.poc || 'All', endUser: filters.endUser || 'All' };
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     const uniqueValues = {
         countries: new Set(['All']),
         categories: new Set(),
@@ -2863,7 +2868,7 @@ export function getTcvArrStats(data, filters = {}) {
  * @returns {{stats:Object, uniqueValues:Object}}
  */
 export function getDealLostStats(data, filterCountry) {
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     const uniqueValues = {
         countries: new Set(['All']),
         reasons: new Set(),

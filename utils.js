@@ -63,6 +63,66 @@ export function findKey(keys, ...patterns) {
     return undefined;
 }
 
+/* ── Report year ─────────────────────────────────────────────────
+   The year every "this year" view reports on (booked KTCV, pipeline
+   quarters, KPI, lost deals ...). Defaults to the calendar year; the
+   sidebar selector can switch it (e.g. to next year while that year's
+   deals are being added). Kept in the URL (?year=) and localStorage. */
+const REPORT_YEAR_KEY = 'report_year';
+const REPORT_YEAR_MIN = 2023;
+
+/** @returns {number} the calendar year today */
+export function getCalendarYear() {
+    return new Date().getFullYear();
+}
+
+/** @returns {number[]} the years the selector offers, oldest first */
+export function getReportYearOptions() {
+    const cal = getCalendarYear();
+    return [cal - 1, cal, cal + 1];
+}
+
+function _validYear(v) {
+    const y = parseInt(v, 10);
+    const cal = getCalendarYear();
+    return Number.isFinite(y) && y >= REPORT_YEAR_MIN && y <= cal + 4 ? y : null;
+}
+
+/** @returns {number} the year the dashboard is reporting on */
+export function getReportYear() {
+    try {
+        const fromUrl = _validYear(new URLSearchParams(window.location.search).get('year'));
+        if (fromUrl) return fromUrl;
+        const stored = _validYear(localStorage.getItem(REPORT_YEAR_KEY));
+        if (stored) return stored;
+    } catch (_) { /* non-browser (tests) */ }
+    return getCalendarYear();
+}
+
+/**
+ * Set the report year. The calendar year clears the stored choice so the
+ * dashboard rolls over by itself on 1 January.
+ * @param {number|string} year
+ */
+export function setReportYear(year) {
+    const y = _validYear(year) || getCalendarYear();
+    try {
+        if (y === getCalendarYear()) localStorage.removeItem(REPORT_YEAR_KEY);
+        else localStorage.setItem(REPORT_YEAR_KEY, String(y));
+        const url = new URL(window.location.href);
+        if (y === getCalendarYear()) url.searchParams.delete('year');
+        else url.searchParams.set('year', String(y));
+        window.history.replaceState(null, '', url);
+    } catch (_) { /* ignore */ }
+    return y;
+}
+
+/** @returns {'past'|'current'|'future'} where the report year sits relative to today */
+export function getReportYearState(year = getReportYear()) {
+    const cal = getCalendarYear();
+    return year < cal ? 'past' : year > cal ? 'future' : 'current';
+}
+
 /**
  * Parse a pipeline Quarter tag into { q, year }.
  * Supports both the legacy manual format ("Q1".."Q4", no year) and the
@@ -87,7 +147,7 @@ export function parseQuarterTag(raw) {
  * @param {number} [year] - target year, defaults to the current year
  * @returns {string} 'Q1'..'Q4' or ''
  */
-export function matchQuarterForYear(raw, year = new Date().getFullYear()) {
+export function matchQuarterForYear(raw, year = getReportYear()) {
     const tag = parseQuarterTag(raw);
     if (!tag) return '';
     if (tag.year !== null && tag.year !== year) return '';
