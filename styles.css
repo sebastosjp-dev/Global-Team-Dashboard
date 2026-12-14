@@ -422,35 +422,63 @@ p {
     display: none;
 }
 
-.report-year-container {
+/* Report year picker — top-left of the header bar */
+.header-year {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    margin-top: 10px;
+    gap: 3px;
+    margin-right: 22px;
+    padding-right: 22px;
+    border-right: 1px solid var(--card-border);
+    flex-shrink: 0;
+}
+
+.header-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.header-year-label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.header-year-label i {
+    margin-right: 3px;
 }
 
 .report-year-select {
-    width: 100%;
-    padding: 5px 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--accent-secondary);
-    font: 600 0.78rem inherit;
+    padding: 7px 30px 7px 12px;
+    border-radius: 10px;
+    border: 1px solid #C7D2FE;
+    background: #EEF2FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234F46E5' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center;
+    appearance: none;
+    -webkit-appearance: none;
+    color: #3730A3;
     font-family: inherit;
+    font-size: 1rem;
+    font-weight: 800;
     cursor: pointer;
     outline: none;
 }
 
-.report-year-select option {
-    color: #1E293B;
-    background: #fff;
+.header-year-base {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #9CA3AF;
+}
+
+.report-year-select:focus {
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
 }
 
 .report-year-select.is-other-year {
     border-color: #F59E0B;
-    color: #FBBF24;
-    background: rgba(245, 158, 11, 0.12);
+    color: #92400E;
+    background-color: #FEF3C7;
 }
 
 .visitor-list {

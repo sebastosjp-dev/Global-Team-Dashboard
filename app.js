@@ -181,6 +181,8 @@ function syncReportYearSelect() {
         `<option value="${y}" ${y === year ? 'selected' : ''}>${y}${y === cal ? ' (this year)' : y === cal + 1 ? ' (next year)' : ''}</option>`
     ).join('');
     sel.classList.toggle('is-other-year', year !== cal);
+    const base = document.getElementById('report-year-base');
+    if (base) base.textContent = `Compared with ${year - 1}`;
 }
 
 function initReportYearSelect() {

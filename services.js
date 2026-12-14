@@ -105,6 +105,9 @@ export function getOrderSheetStats(data, filterCountry, tabName, workbookData) {
     const contractEntries = [];
 
     orderData.filter(r => isCountryMatch(r, filterCountry)).forEach(row => {
+        // Totals are "as of" the report year: skip contracts starting later.
+        const startD = parseExcelDateSafe(row[startDateKey]);
+        if (startD && startD.getFullYear() > currentYear) return;
         const lTcv = parseCurrency(row['Local TCV'] || row['Local TCV Amount']);
         const kTcv = korTcvKey ? parseCurrency(row[korTcvKey]) : 0;
         const arrVal = arrKey ? parseCurrency(row[arrKey]) : 0;
