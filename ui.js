@@ -1,7 +1,7 @@
 /**
  * ui.js - HTML template generators for dashboard components
  */
-import { formatCurrency, parseCurrency, sortCountriesByAmount, sortCountriesByCount } from './utils.js';
+import { formatCurrency, parseCurrency, sortCountriesByAmount, sortCountriesByCount, getReportYear } from './utils.js';
 import { CONFIG } from './config.js';
 import { openPopup, statChipsHTML, tableHTML, sectionHTML, escapeHtml, fmtUsd } from './popup.js';
 /**
@@ -1169,7 +1169,7 @@ export function getQuarterlyForecastHTML(stats) {
     const { country, currentYear, currentQuarter, quarters, kpiTotals } = stats;
     const qOrder = ['Q1', 'Q2', 'Q3', 'Q4'];
     const qIdx = q => qOrder.indexOf(q);
-    const qIdxNow = qIdx(currentQuarter);
+    const qIdxNow = stats.yearState === 'past' ? 4 : qIdx(currentQuarter);
 
     const kpiCard = (label, value, color, sub, kpiKey) => `
         <div onclick="window.openAnnualKpiModal('${kpiKey}')"
@@ -1333,7 +1333,7 @@ window.openQuarterlyForecastModal = function (qId) {
     if (!q) return;
 
     const qOrder = ['Q1', 'Q2', 'Q3', 'Q4'];
-    const qIdxNow = qOrder.indexOf(stats.currentQuarter);
+    const qIdxNow = stats.yearState === 'past' ? 4 : qOrder.indexOf(stats.currentQuarter);
     const qi = qOrder.indexOf(qId);
     const isPast = qi < qIdxNow;
     const isCurrent = qId === stats.currentQuarter;
@@ -1751,7 +1751,7 @@ function _getRevenueTypeBreakdownHTML(stats) {
             </tr>`;
     }).join('');
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
 
     return cardWrap(`
         <div style="overflow-x:auto;">
@@ -1805,7 +1805,7 @@ function _localTcvByCountryHTML(stats) {
 }
 
 export function getOrderSheetHTML(stats, filterCountry = null) {
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     const localByCountryHtml = _localTcvByCountryHTML(stats);
     const localCountryLabel = Object.keys(stats.localTcvByCountry || {}).find(c => stats.localTcvByCountry[c] > 0) || '';
     return `
@@ -2158,7 +2158,7 @@ export function computeQuarterlyRollover(stats, kpiTargets) {
 }
 
 export function getPipelineHTML(stats, filterCountry, tabName, kpiTargets = null) {
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
 
     const PIPELINE_TOOLTIPS = {
         wonTcv: 'Total Contract Value of deals already closed-won this year.',
@@ -2212,7 +2212,7 @@ export function getPipelineHTML(stats, filterCountry, tabName, kpiTargets = null
         const qTotalTcv = countryEntries.reduce((acc, curr) => acc + (curr[1].tcv || 0), 0);
         const qTotalArr = countryEntries.reduce((acc, curr) => acc + (curr[1].arr || 0), 0);
         const qTotalCount = countryEntries.reduce((acc, curr) => acc + (curr[1].count || 0), 0);
-        const currentYear = new Date().getFullYear();
+        const currentYear = getReportYear();
 
         const countryBreakdown = countryEntries
             .sort(sortCountriesByAmount)
@@ -2792,7 +2792,7 @@ export function getPipelineHTML(stats, filterCountry, tabName, kpiTargets = null
             <div style="border-top: 1px solid #E5E7EB; margin-top: 4px; padding-top: 12px;">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
                     <div class="stat-icon" style="width: 32px; height: 32px; font-size: 0.9rem; background: rgba(20, 184, 166, 0.15); color: #14b8a6;"><i class="fa-solid fa-globe"></i></div>
-                    <h2 style="font-size: 0.95rem; font-weight: 600; color: #111827;">${new Date().getFullYear()} Pipeline Quarter</h2>
+                    <h2 style="font-size: 0.95rem; font-weight: 600; color: #111827;">${getReportYear()} Pipeline Quarter</h2>
                 </div>
 
                 <!-- Target vs Achievement chart — at-a-glance overview above the quarter cards -->
@@ -5186,7 +5186,7 @@ export function getPocStatusBoardHTML(stats) {
 }
 
 export function getPocHTML(stats, filters, uniqueValues) {
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
 
 
     return `
@@ -5509,7 +5509,7 @@ export function getProjectTimelineBoardHTML(stats) {
 }
 
 export function getProjectHTML(stats, filters, uniqueValues) {
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     // Back-compat: filters may be a plain country string from older callers.
     const f = (typeof filters === 'string' || filters === null)
         ? { country: filters || 'All', poc: 'All', endUser: 'All' }
@@ -5665,7 +5665,7 @@ function _evtReturn(r) {
 
 export function getEventHTML(stats) {
     if (!stats) return '';
-    const currentYear = new Date().getFullYear();
+    const currentYear = getReportYear();
     const esc = _escColl;
 
     const tile = (kind, label, value, sub, color, icon) => `
@@ -7504,7 +7504,7 @@ export function getDealLostHTML(stats, filterCountry, uniqueValues) {
         </div>
 
         <div class="stat-card highlight-card" style="padding:24px; margin-bottom:30px; background:#FFFFFF; border:1px solid #F3F4F6; display:block;">
-            <h3 style="font-size:1.1rem; font-weight:700; color:#111827; margin-bottom:6px;">Monthly Lost Deals (${new Date().getFullYear()})</h3>
+            <h3 style="font-size:1.1rem; font-weight:700; color:#111827; margin-bottom:6px;">Monthly Lost Deals (${getReportYear()})</h3>
             <p style="font-size:0.78rem; color:#6B7280; margin:0 0 16px;">Bars: deal count · Line: lost value (USD)</p>
             <div style="position:relative; height:340px;"><canvas id="deallost-monthly-chart"></canvas></div>
         </div>

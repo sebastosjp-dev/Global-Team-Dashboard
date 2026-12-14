@@ -2,7 +2,7 @@
  * kpi.js — KPI Goals: Admin sets structure/targets, team members enter achievements.
  * Storage: server files (kpi_structure_YEAR.json, kpi_ach_YEAR_NAME.json)
  */
-import { parseCurrency, formatCurrency } from './utils.js';
+import { parseCurrency, formatCurrency, getReportYear, setReportYear, getCalendarYear } from './utils.js';
 import { getKPIHTML, getKPIDashboardHTML } from './ui.js';
 import { getRevenueTypeQuarterlyMix } from './services.js';
 
@@ -10,10 +10,10 @@ import { getRevenueTypeQuarterlyMix } from './services.js';
  * Revenue-Type quarterly mix (New / Upsell / Recurring) from the ORDER SHEET.
  * Returns null when the workbook isn't loaded yet.
  */
-function computeRevenueMix() {
+function computeRevenueMix(year = currentKPIYear) {
     const orderRows = window.__workbookData?.['ORDER SHEET'];
     if (!orderRows || !orderRows.length) return null;
-    try { return getRevenueTypeQuarterlyMix(orderRows); }
+    try { return getRevenueTypeQuarterlyMix(orderRows, null, year); }
     catch (e) { console.warn('[KPI] revenue mix failed:', e); return null; }
 }
 
@@ -23,7 +23,7 @@ function computeRevenueMix() {
 
 let kpiStructure = null;    // Admin's data: categories, objectives, targets, sub-item names
 let kpiAchievements = null; // Per-user: { user, year, data: {"ci_oi_si": [q1,q2,q3,q4]} }
-let currentKPIYear = new Date().getFullYear();
+let currentKPIYear = getReportYear();
 let currentUser = 'admin';
 let isAdmin = true;
 let availableUsers = [];
@@ -290,15 +290,24 @@ export function renderKPISheetDashboard(container, sheetRows, rawSheet) {
     const parsed = parseKPISheet(rawSheet);
     const data = parsed || kpiStructure || JSON.parse(JSON.stringify(DEFAULT_STRUCTURE));
 
-    const year = currentKPIYear || new Date().getFullYear();
+    // The KPI sheet holds one scorecard: this calendar year's. Label it with
+    // that year even when the sidebar is set to another report year.
+    const year = getCalendarYear();
+    const reportYear = getReportYear();
     container.innerHTML = `
+        ${reportYear === year ? '' : `
+            <div style="margin-bottom:14px; padding:10px 14px; background:#FEF3C7; border:1px solid #FCD34D; border-radius:10px; color:#92400E; font-size:0.82rem; font-weight:600;">
+                <i class="fa-solid fa-circle-info" style="margin-right:8px;"></i>
+                The KPI sheet holds the ${year} scorecard, so this tab shows ${year}. ${reportYear} KPI targets are not in the sheet yet.
+            </div>
+        `}
         ${parsed ? '' : `
             <div style="margin-bottom:14px; padding:10px 14px; background:#FEF3C7; border:1px solid #FCD34D; border-radius:10px; color:#92400E; font-size:0.82rem; font-weight:600;">
                 <i class="fa-solid fa-triangle-exclamation" style="margin-right:8px;"></i>
                 Could not parse the KPI sheet — showing default Balanced Scorecard structure.
             </div>
         `}
-        ${getKPIDashboardHTML(data, year, true, 'admin', [], { readOnly: true, revenueMix: computeRevenueMix() })}
+        ${getKPIDashboardHTML(data, year, true, 'admin', [], { readOnly: true, revenueMix: computeRevenueMix(year) })}
     `;
 }
 
@@ -423,6 +432,7 @@ async function saveAchievements() {
    ═══════════════════════════════════════════════════════════════ */
 
 async function renderKPIView() {
+    syncKPIYear();
     if (!kpiStructure) await loadStructure();
     if (!isAdmin && !kpiAchievements) await loadAchievements(currentUser);
 
@@ -565,7 +575,8 @@ window.exportKPIData = function () {
 };
 
 window.changeKPIYear = async function (year) {
-    currentKPIYear = parseInt(year, 10);
+    currentKPIYear = setReportYear(year);
+    window.dispatchEvent(new CustomEvent('report-year-change', { detail: { year: currentKPIYear, source: 'kpi' } }));
     kpiStructure = null;
     kpiAchievements = null;
     await loadStructure();
@@ -656,8 +667,18 @@ window.updateKPISubItemAchievement = function (el, catIdx, objIdx, subIdx, qIdx)
    Tab Entry Point (called from app.js)
    ═══════════════════════════════════════════════════════════════ */
 
+/** Follow the sidebar report year; drop cached KPI data when it changes. */
+function syncKPIYear() {
+    const y = getReportYear();
+    if (y === currentKPIYear) return;
+    currentKPIYear = y;
+    kpiStructure = null;
+    kpiAchievements = null;
+}
+
 export function selectKPIView(setCurrentTab) {
     setCurrentTab('KPI_VIEW');
+    syncKPIYear();
     const titleEl = document.getElementById('current-tab-title');
     if (titleEl) titleEl.innerText = `${currentKPIYear} ANNUAL KPI TARGETS & ACHIEVEMENTS`;
 

@@ -422,6 +422,37 @@ p {
     display: none;
 }
 
+.report-year-container {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 10px;
+}
+
+.report-year-select {
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--accent-secondary);
+    font: 600 0.78rem inherit;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+}
+
+.report-year-select option {
+    color: #1E293B;
+    background: #fff;
+}
+
+.report-year-select.is-other-year {
+    border-color: #F59E0B;
+    color: #FBBF24;
+    background: rgba(245, 158, 11, 0.12);
+}
+
 .visitor-list {
     list-style: none;
     margin: 2px 0 0;
